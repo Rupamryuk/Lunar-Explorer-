@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Antariksh Analytics Suite - ISRO Command Console</title>
+    <!-- Google Fonts for premium Space Console aesthetic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <!-- Chart.js for interactive analytics graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Three.js and OrbitControls for 3D Terrain Viewer -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="control-room-layout">
+        <!-- Sidebar: PS-08 Mission Control Panel -->
+        <aside class="sidebar">
+            <div class="brand" style="padding: 20px 12px; gap: 12px; align-items: center;">
+                <img src="isro.png" alt="ISRO Logo" style="width: 85px; height: auto; object-fit: contain; filter: brightness(1.1) drop-shadow(0 0 8px rgba(255,255,255,0.2));">
+                <div class="brand-text">
+                    <h2 style="font-size: 13.5px; margin-bottom: 2px; letter-spacing: 0.5px;">LUNAR EXPLORER</h2>
+                    <span style="font-size: 8px; letter-spacing: 0.5px; opacity: 0.8;">ISRO MISSION PLANNER</span>
+                </div>
+            </div>
+            
+            <!-- Map Layers Toggles (Moved up since Team block is removed) -->
+            <div class="sidebar-section" style="margin: 20px 12px; padding: 0 4px; flex: 1;">
+                <span class="sidebar-section-title" style="display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #8a9fc4; margin-bottom: 12px; text-transform: uppercase;">🗺️ MAP LAYER CONTROLS</span>
+                <div class="sidebar-controls-grid" style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn btn-sm active" id="btn-layer-dem" style="width: 100%; text-align: left; padding: 10px 14px;">Elevation Map (DEM)</button>
+                    <button class="btn btn-sm" id="btn-layer-cpr" style="width: 100%; text-align: left; padding: 10px 14px;">DFSAR CPR (Subsurface Ice)</button>
+                    <button class="btn btn-sm" id="btn-layer-dop" style="width: 100%; text-align: left; padding: 10px 14px;">DFSAR DOP (Polarization)</button>
+                    <button class="btn btn-sm" id="btn-layer-psr" style="width: 100%; text-align: left; padding: 10px 14px;">Shadowed Regions (PSR)</button>
+                    <button class="btn btn-sm text-green" id="btn-layer-safety" style="width: 100%; text-align: left; padding: 10px 14px;">Landing Site Safety</button>
+                    <button class="btn btn-sm text-amber" id="btn-layer-boulders" style="width: 100%; text-align: left; padding: 10px 14px;">Boulder / Hazard Density</button>
+                </div>
+            </div>
+
+            <!-- Export Utility -->
+            <div class="sidebar-section export-section" style="margin: 20px 12px; padding: 0 4px; border-top: 1px solid rgba(66,85,148,0.15); padding-top: 16px;">
+                <button class="btn btn-primary w-full" id="btn-export-report" style="
+                    width: 100%;
+                    background: rgba(13,242,201,0.08); 
+                    border: 1px solid rgba(13,242,201,0.4); 
+                    color: #0df2c9; 
+                    font-weight: 700; 
+                    font-size: 11px;
+                    letter-spacing: 1px;
+                    padding: 12px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                " onmouseover="this.style.background='rgba(13,242,201,0.2)'" onmouseout="this.style.background='rgba(13,242,201,0.08)'">
+                    📥 EXPORT SCIENTIFIC REPORT
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <div class="status-indicator online"></div>
+                    <span>PS-08 MODULE ACTIVE</span>
+                </div>
+                <div class="system-time" id="live-clock">UTC 00:00:00</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Header Console -->
+            <header class="workspace-header">
+                <div class="header-title">
+                    <h1 id="tab-title">LUNAR SOUTH POLAR MISSION PLANNER</h1>
+                    <p id="tab-subtitle">Chandrayaan-2 Radar (DFSAR) &amp; Imagery (OHRC) | Bhartiya Antariksh Hackathon 2026 — PS-08</p>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-box">
+                        <span class="stat-label">ACTIVE PAYLOADS</span>
+                        <span class="stat-value text-amber" id="global-payloads">DFSAR, OHRC, CLASS</span>
+                    </div>
+                    <div class="stat-box" style="border-left: 1px solid rgba(66,85,148,0.2); padding-left: 16px;">
+                        <span class="stat-label">PROBLEM STATEMENT</span>
+                        <span class="stat-value" style="color:#3b82f6; font-weight:800;">BAH 2026 — PS-08</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">MISSION STATUS</span>
+                        <span class="stat-value text-teal" id="global-status">READY</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tab: Lunar Polar Planner (PS-8) -->
+            <section class="tab-content active" id="tab-lunar">
+                <!-- 2x2 Grid of Panels -->
+                <div class="lunar-grid-layout">
+                    <!-- Panel 1: Moon South Pole Map -->
+                    <div class="card panel-card" id="panel-map">
+                        <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+                            <h3>PANEL 1: MOON SOUTH POLE MAP</h3>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+                                <div style="display: flex; gap: 4px;">
+                                    <button class="btn btn-sm active" id="btn-view-2d" style="background: rgba(13,242,201,0.15); border-color: rgba(13,242,201,0.5);">2D MAP</button>
+                                    <button class="btn btn-sm" id="btn-view-3d" style="background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.4); color: #3b82f6;">3D TERRAIN ⟁</button>
+                                    <button class="btn btn-sm expand-btn" onclick="expandPanel('panel-map')" title="Expand to full screen">⛶</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body map-container" style="padding: 12px; gap: 8px;">
+                            <!-- 2D Canvas View -->
+                            <div id="map-2d-wrapper" class="canvas-wrapper">
+                                <canvas id="lunar-map" width="540" height="320"></canvas>
+                                <div class="canvas-overlay-coords" id="coords-display">X: --, Y: -- | Elev: --m</div>
+                            </div>
+                            <!-- 3D WebGL View -->
+                            <div id="lunar-3d-container" style="display: none; width: 100%; height: 320px; border-radius: 8px; border: 1px solid rgba(59,130,246,0.3); overflow: hidden; background: #020308;"></div>
+                            <div class="map-legend">
+                                <div class="legend-item"><span class="legend-color dem-color"></span><span>Elevation (0m-2200m)</span></div>
+                                <div class="legend-item"><span class="legend-color ice-color"></span><span>DFSAR Ice (CPR&gt;1.0, DOP&lt;0.13)</span></div>
+                                <div class="legend-item"><span class="legend-color safety-color"></span><span>Safe Landing (Slope&lt;10°)</span></div>
+                                <div class="legend-item"><span class="legend-color boulder-color"></span><span>Boulders / Hazards</span></div>
+                                <div class="legend-item"><span class="legend-color route-color"></span><span>Rover Route</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 2: Subsurface Ice Depth Profiling & ML Model Prediction -->
+                    <div class="card panel-card" id="panel-ml">
+                        <div class="card-header">
+                            <h3>PANEL 2: SUBSURFACE PROFILE & ML MODEL PREDICTION</h3>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <span class="badge badge-pulse green-badge">LIVE CLASSIFIER</span>
+                                <button class="btn btn-sm expand-btn" onclick="expandPanel('panel-ml')" title="Expand to full screen">⛶</button>
+                            </div>
+                        </div>
+                        <div class="card-body split-panel-body">
+                            <!-- Left: Vertical Subsurface Slices -->
+                            <div class="depth-profile-section">
+                                <span class="section-title">SUBSURFACE CORES (0m - 5m)</span>
+                                <div id="depth-profile-container" style="display: flex; flex-direction: column; gap: 8px; width: 180px; height: 280px;"></div>
+                            </div>
+                            <!-- Right: ML Decision Engine Outputs -->
+                            <div class="ml-engine-section">
+                                <span class="section-title">DECISION TREE CLASSIFIER</span>
+                                <div class="ml-inputs">
+                                    <div class="input-feature"><span>CPR Input:</span><strong id="ml-input-cpr">--</strong></div>
+                                    <div class="input-feature"><span>DOP Input:</span><strong id="ml-input-dop">--</strong></div>
+                                    <div class="input-feature"><span>Slope Input:</span><strong id="ml-input-slope">--</strong></div>
+                                    <div class="input-feature"><span>Roughness:</span><strong id="ml-input-rough">--</strong></div>
+                                </div>
+                                <div class="ml-predictions">
+                                    <div class="pred-row">
+                                        <div class="pred-label">Water Ice: <span id="pred-prob-ice">0%</span></div>
+                                        <div class="pred-track"><div class="pred-fill fill-teal" style="width: 0%" id="pred-bar-ice"></div></div>
+                                    </div>
+                                    <div class="pred-row">
+                                        <div class="pred-label">Dry Regolith: <span id="pred-prob-rego">100%</span></div>
+                                        <div class="pred-track"><div class="pred-fill fill-blue" style="width: 100%" id="pred-bar-rego"></div></div>
+                                    </div>
+                                    <div class="pred-row">
+                                        <div class="pred-label">Rocky Terrain: <span id="pred-prob-rock">0%</span></div>
+                                        <div class="pred-track"><div class="pred-fill fill-red" style="width: 0%" id="pred-bar-rock"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: Landing Site Score & Suitability Index -->
+                    <div class="card panel-card" id="panel-landing">
+                        <div class="card-header">
+                            <h3>PANEL 3: LANDING SITE SCORE & SUITABILITY</h3>
+                            <button class="btn btn-sm expand-btn" onclick="expandPanel('panel-landing')" title="Expand to full screen">⛶</button>
+                        </div>
+                        <div class="card-body suitability-body">
+                            <div class="suitability-header-score">
+                                <div class="score-circular">
+                                    <span id="circular-score-val">--</span>
+                                    <span class="score-unit">INDEX</span>
+                                </div>
+                                <div class="suitability-desc">
+                                    <h4 id="suitability-status">AWAITING LANDING SITE SELECTION</h4>
+                                    <p>Mark coordinates on the map to run the multi-criteria landing safety index.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="suitability-factors mt-4">
+                                <div class="factor-progress">
+                                    <div class="factor-label">Slope Factor (Weight: 40%) <span id="factor-val-slope">--</span></div>
+                                    <div class="factor-track"><div class="factor-fill fill-teal" style="width: 0%" id="factor-bar-slope"></div></div>
+                                </div>
+                                <div class="factor-progress">
+                                    <div class="factor-label">Surface Roughness (Weight: 30%) <span id="factor-val-rough">--</span></div>
+                                    <div class="factor-track"><div class="factor-fill fill-teal" style="width: 0%" id="factor-bar-rough"></div></div>
+                                </div>
+                                <div class="factor-progress">
+                                    <div class="factor-label">Elevation / Depth Profile (Weight: 20%) <span id="factor-val-elevation">--</span></div>
+                                    <div class="factor-track"><div class="factor-fill fill-teal" style="width: 0%" id="factor-bar-elevation"></div></div>
+                                </div>
+                                <div class="factor-progress">
+                                    <div class="factor-label">Proximity to Ice Target (Weight: 10%) <span id="factor-val-prox">--</span></div>
+                                    <div class="factor-track"><div class="factor-fill fill-teal" style="width: 0%" id="factor-bar-prox"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 4: Rover Route Simulation -->
+                    <div class="card panel-card" id="panel-rover">
+                        <div class="card-header">
+                            <h3>PANEL 4: ROVER ROUTE PLANNER & SIMULATION</h3>
+                            <button class="btn btn-sm expand-btn" onclick="expandPanel('panel-rover')" title="Expand to full screen">⛶</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="planning-modes-container">
+                                <div class="btn-group w-full mb-3">
+                                    <button class="btn btn-primary active w-half" id="btn-mode-landing">1. Mark Landing Site</button>
+                                    <button class="btn btn-primary w-half" id="btn-mode-target">2. Target Ice Zone</button>
+                                </div>
+                            </div>
+                            
+                            <div class="rover-controls-row">
+                                <div class="control-item-flex">
+                                    <span>Max Slope Limit:</span>
+                                    <select id="rover-max-slope" class="custom-select">
+                                        <option value="10">10° (Cautious)</option>
+                                        <option value="15" selected>15° (Standard)</option>
+                                        <option value="20">20° (Aggressive)</option>
+                                    </select>
+                                </div>
+                                <div class="control-item-flex">
+                                    <span>Solar Capacity:</span>
+                                    <strong class="text-white">120 W (Aditya-cell)</strong>
+                                </div>
+                            </div>
+
+                            <div class="console-box mt-3 flex-1">
+                                <div class="console-header">ISRO ROVER TELEMETRY LOG</div>
+                                <div class="console-log" id="rover-log">
+                                    <div class="log-entry system">[SYSTEM] Ready. Select Landing Site on the map to begin.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="button-actions-row mt-3">
+                                <button class="btn btn-primary btn-large w-full" id="btn-execute-path">COMPUTE OPTIMAL SAFE ROUTE</button>
+                                <button class="btn btn-secondary mt-2 w-full" id="btn-clear-mission">RESET SIMULATOR</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Panel: Mission Statistics -->
+                <div class="lunar-bottom-bar mt-4">
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">ESTIMATED ICE VOLUME</span>
+                        <strong class="stat-cell-value text-teal" id="estimated-ice-volume">0.00 m³</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">CPR RATIO (TARGET)</span>
+                        <strong class="stat-cell-value text-white" id="stat-cpr">0.00</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">DOP RATIO (TARGET)</span>
+                        <strong class="stat-cell-value text-white" id="stat-dop">0.00</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">TERRAIN RISK</span>
+                        <strong class="stat-cell-value text-teal" id="path-risk">NONE</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">LOCAL SLOPE</span>
+                        <strong class="stat-cell-value text-white" id="stat-slope">0°</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">BOULDER HAZARD</span>
+                        <strong class="stat-cell-value text-amber" id="stat-boulder">--</strong>
+                    </div>
+                    <div class="stat-cell">
+                        <span class="stat-cell-label">MISSION CONFIDENCE</span>
+                        <strong class="stat-cell-value text-teal" id="stat-confidence">-- %</strong>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Fullscreen Panel Overlay -->
+    <div id="panel-fullscreen-overlay" style="
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(2,3,8,0.97);
+        z-index: 9999;
+        padding: 0;
+        flex-direction: column;
+        backdrop-filter: blur(8px);
+    ">
+        <div style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: rgba(13,242,201,0.04);
+            border-bottom: 1px solid rgba(13,242,201,0.15);
+            flex-shrink: 0;
+        ">
+            <span id="overlay-panel-title" style="font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #0df2c9; text-transform: uppercase;">PANEL EXPANDED</span>
+            <button onclick="collapsePanel()" style="
+                background: rgba(255,80,80,0.12);
+                border: 1px solid rgba(255,80,80,0.4);
+                color: #ff5050;
+                border-radius: 6px;
+                padding: 6px 18px;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                transition: all 0.2s;
+            " onmouseover="this.style.background='rgba(255,80,80,0.25)'" onmouseout="this.style.background='rgba(255,80,80,0.12)'">✕ COLLAPSE</button>
+        </div>
+        <div id="overlay-panel-content" style="flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column;"></div>
+    </div>
+
+    <!-- Modular JS Files -->
+    <script src="app.js"></script>
+    <script src="lunar_planner.js"></script>
+
+    <script>
+    // ── Panel Fullscreen Expand / Collapse ─────────────────────────────────
+    let _expandedPanelId = null;
+    let _expandedPanelPlaceholder = null;
+
+    function expandPanel(panelId) {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+
+        const overlay = document.getElementById('panel-fullscreen-overlay');
+        const content = document.getElementById('overlay-panel-content');
+        const title = document.getElementById('overlay-panel-title');
+
+        // Save the panel's current place in the DOM with a placeholder
+        _expandedPanelId = panelId;
+        _expandedPanelPlaceholder = document.createElement('div');
+        _expandedPanelPlaceholder.id = panelId + '-placeholder';
+        _expandedPanelPlaceholder.style.cssText = 'border: 2px dashed rgba(13,242,201,0.25); border-radius: 12px; min-height: 200px; display: flex; align-items: center; justify-content: center; color: rgba(13,242,201,0.3); font-size: 12px; letter-spacing: 2px;';
+        _expandedPanelPlaceholder.textContent = '⬡ PANEL EXPANDED TO FULL SCREEN';
+        panel.parentNode.insertBefore(_expandedPanelPlaceholder, panel);
+
+        // Move panel into overlay
+        content.innerHTML = '';
+        panel.style.height = '100%';
+        panel.style.display = 'flex';
+        panel.style.flexDirection = 'column';
+        panel.style.borderRadius = '8px';
+        content.appendChild(panel);
+
+        // Get panel header h3 text for overlay title
+        const h3 = panel.querySelector('h3');
+        if (h3) title.textContent = h3.textContent;
+
+        overlay.style.display = 'flex';
+
+        // Adjust sizes dynamically
+        if (panelId === 'panel-map') {
+            const container3d = document.getElementById('lunar-3d-container');
+            const wrapper2d = document.getElementById('map-2d-wrapper');
+            const canvas2d = document.getElementById('lunar-map');
+            
+            // Allow them to stretch in fullscreen
+            container3d.style.height = 'calc(100vh - 120px)';
+            container3d.style.maxHeight = 'none';
+            
+            setTimeout(() => {
+                if (window.LunarPlanner) {
+                    const is3d = window.LunarPlanner.is3DMode;
+                    if (is3d && window.LunarPlanner.threeRenderer) {
+                        const w = container3d.offsetWidth, h = container3d.offsetHeight;
+                        window.LunarPlanner.threeCamera.aspect = w / h;
+                        window.LunarPlanner.threeCamera.updateProjectionMatrix();
+                        window.LunarPlanner.threeRenderer.setSize(w, h);
+                        // Center camera and target
+                        window.LunarPlanner.threeCamera.position.set(0, -65, 45);
+                        if (window.LunarPlanner.threeControls) {
+                            window.LunarPlanner.threeControls.target.set(0, -2, 0);
+                            window.LunarPlanner.threeControls.update();
+                        }
+                    } else {
+                        // For 2D canvas: actually resize the canvas coordinates to fit screen
+                        const parentW = wrapper2d.clientWidth;
+                        const parentH = Math.max(320, window.innerHeight - 150);
+                        canvas2d.width = parentW;
+                        canvas2d.height = parentH;
+                        window.LunarPlanner.cellSize = Math.floor(Math.min(parentW / window.LunarPlanner.gridCols, parentH / window.LunarPlanner.gridRows));
+                        window.LunarPlanner.draw();
+                    }
+                }
+            }, 100);
+        }
+
+        document.addEventListener('keydown', _escHandler);
+    }
+
+    function collapsePanel() {
+        if (!_expandedPanelId) return;
+        const panel = document.getElementById(_expandedPanelId);
+        const placeholder = document.getElementById(_expandedPanelId + '-placeholder');
+        const overlay = document.getElementById('panel-fullscreen-overlay');
+
+        if (panel && placeholder) {
+            panel.style.height = '';
+            panel.style.display = '';
+            panel.style.flexDirection = '';
+            placeholder.parentNode.insertBefore(panel, placeholder);
+            placeholder.remove();
+        }
+
+        // Restore default map/3D container heights
+        if (_expandedPanelId === 'panel-map') {
+            const container3d = document.getElementById('lunar-3d-container');
+            const canvas2d = document.getElementById('lunar-map');
+            container3d.style.height = '320px';
+            
+            // Restore default canvas coords
+            canvas2d.width = 540;
+            canvas2d.height = 320;
+            if (window.LunarPlanner) {
+                window.LunarPlanner.cellSize = 10;
+            }
+        }
+
+        overlay.style.display = 'none';
+        document.getElementById('overlay-panel-content').innerHTML = '';
+        document.removeEventListener('keydown', _escHandler);
+
+        // Re-render and resize map back
+        if (_expandedPanelId === 'panel-map' && window.LunarPlanner) {
+            setTimeout(() => {
+                const container3d = document.getElementById('lunar-3d-container');
+                const is3d = window.LunarPlanner.is3DMode;
+                if (is3d && window.LunarPlanner.threeRenderer) {
+                    const w = container3d.offsetWidth, h = container3d.offsetHeight;
+                    window.LunarPlanner.threeCamera.aspect = w / h;
+                    window.LunarPlanner.threeCamera.updateProjectionMatrix();
+                    window.LunarPlanner.threeRenderer.setSize(w, h);
+                    window.LunarPlanner.threeCamera.position.set(0, -75, 55);
+                    if (window.LunarPlanner.threeControls) {
+                        window.LunarPlanner.threeControls.target.set(0, -1, 0);
+                        window.LunarPlanner.threeControls.update();
+                    }
+                } else {
+                    window.LunarPlanner.draw();
+                }
+            }, 100);
+        }
+
+        _expandedPanelId = null;
+        _expandedPanelPlaceholder = null;
+    }
+
+    function _escHandler(e) {
+        if (e.key === 'Escape') collapsePanel();
+    }
+    </script>
+</body>
+</html>

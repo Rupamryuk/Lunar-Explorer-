@@ -1,0 +1,37 @@
+  if (roughness <= 0.4936) {
+    if (slope <= 14.9964) {
+      if (dop <= 0.1314) {
+        if (cpr <= 0.9974) {
+          return { regolith: 1.0, rock: 0.0, ice: 0.0 };
+        } else {
+          return { regolith: 0.0, rock: 0.0, ice: 1.0 };
+        }
+      } else {
+        return { regolith: 1.0, rock: 0.0, ice: 0.0 };
+      }
+    } else {
+      return { regolith: 0.0, rock: 1.0, ice: 0.0 };
+    }
+  } else {
+    if (dop <= 0.1279) {
+      if (cpr <= 1.0057) {
+        return { regolith: 0.0, rock: 1.0, ice: 0.0 };
+      } else {
+        if (slope <= 14.8704) {
+          return { regolith: 0.0, rock: 0.0, ice: 1.0 };
+        } else {
+          return { regolith: 0.0, rock: 1.0, ice: 0.0 };
+        }
+      }
+    } else {
+      if (roughness <= 0.4995) {
+        if (slope <= 15.1106) {
+          return { regolith: 1.0, rock: 0.0, ice: 0.0 };
+        } else {
+          return { regolith: 0.0, rock: 1.0, ice: 0.0 };
+        }
+      } else {
+        return { regolith: 0.0, rock: 1.0, ice: 0.0 };
+      }
+    }
+  }
